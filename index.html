@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Claudle</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="styles.css" />
+        <script src="main.js"></script>
+    </head>
+    <body>
+        <header>
+            <div class="header-title">
+                <img class="claude-symbol" src="./media/claude_symbol.svg" />
+                <h1 class="title">Claudle</h1>
+            </div>
+            <h3 class="subtitle">Help Claude guess the word by giving one word clues</h3>
+        </header>
+        <main>
+            <div class="game-board">
+                <p class="word-of-the-day"></p>
+                <div class="game-tiles"></div>
+               
+                <section class="clue-box">
+                    <textarea type="text" class="clue-input" rows="1" placeholder="Type a one word clue..."></textarea>
+                    <div class="clue-box-controls">
+                        <button class="send-btn">↑</button>
+                    </div>
+                </section>
+                <p class="clue-error"></p>
+            </div>
+        </main>
+        
+    </body>
+</html>

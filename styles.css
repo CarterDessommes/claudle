@@ -1,0 +1,218 @@
+header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 20%;
+    margin-top: 1rem;
+    margin-bottom: 0;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: #f5f0e8;
+    font-family: "Nunito", sans-serif;
+    color: #333;
+}
+
+.header-title {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    padding: 0;
+}
+
+.header-title h1 {
+    margin: 0;
+    font-size: 3.25rem;
+}
+
+.game-board {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.claude-symbol {
+    max-height: 3.25rem;
+}
+
+.game-tiles {
+    display: grid;
+    grid-template-columns: repeat(5, 80px);
+    grid-template-rows: repeat(6, 80px);
+    gap: 8px;
+}
+
+.target-word {
+    font-weight: bold;
+    font-size: x-large;
+}
+
+.game-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0rem;
+}
+
+
+.word-of-the-day {
+    margin: 0;
+}
+
+h3 {
+    margin-top: 0;
+    font-weight: 300;
+    font-size: medium;
+    text-align: center;
+    width: 68%;
+}
+
+p {
+    font-size: medium;
+    font-weight: 300;
+}
+
+input {
+    margin-top: 1.5rem;
+}
+
+
+.other-actions {
+    margin-top: 1.5rem;
+    display: flex;
+    justify-content: space-around;
+}
+
+.action {
+    padding: 0.5rem 0.9rem;
+    border: 1px solid #ccc;
+    border-radius: 0.5rem;
+    background: white;
+    font-size: 0.85rem;
+    color: #555;
+}
+
+
+.tile {
+  width: 80px;
+  height: 80px;
+  border: 2px solid #555;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+
+.clue-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: "Nunito", sans-serif;
+    resize: none;
+    white-space: nowrap;
+    scrollbar-width: none;
+}
+
+.clue-box {
+    display: flex;
+    width: 90%;
+    margin-left: .15rem;
+    border-radius: 1rem;
+    padding: .75rem 1rem;
+    border: 1px solid #ccc;
+    background: white;
+    margin-top: 1.5rem;
+    align-items: center;
+}
+
+.clue-box-controls { 
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.send-btn {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 1px solid #d97757;
+    background: #d97757;
+    color: #fffaf1;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: .5rem;
+}
+
+.tile.correct {
+    background-color: #6f8f59;
+    border-color: #6f8f59;
+    color: #fffaf1;
+}
+
+
+.tile.absent {
+    background-color: #8e8176;
+    border-color: #8e8176;
+    color: #fffaf1;
+}
+
+.tile.present {
+    background-color: #c49b4d;
+    border-color: #c49b4d;
+    color: #fffaf1;
+}
+
+.clue-error {
+    color: #c0392b;
+}
+
+.game-status.lose,
+.game-status.win {
+    border: solid 2px;
+    border-radius: 1rem;
+    padding: 1.2rem;
+    color: #fffaf1;
+    margin-top: 1.5rem;
+    width: 90%;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.game-status.win {
+    background-color: #6f8f59;
+}
+
+.game-status.lose {
+    background-color: #8e8176;
+}
+
+.game-status h2 {
+    margin: 0;
+}
+
+.game-status p {
+    margin: 0;
+}
+
+.claudes-thinking {
+    margin-top: 1rem;
+    margin-bottom: 0;
+    border-bottom: 1px solid #333;
+}
+
+
+
+
+
