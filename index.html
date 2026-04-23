@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- This site's game functionality is obviously not complete, as it requires CA2, the backend part, to make it work
+ I hopw this is okay, i have it setup to just return an incorrect word every time, feel free to change the word to further test the UI -->
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
@@ -14,25 +16,36 @@
         <script src="main.js"></script>
     </head>
     <body>
+        <a class="skip-link" href="#clue-input">Skip to game</a>
         <header>
             <div class="header-title">
-                <img class="claude-symbol" src="./media/claude_symbol.svg" alt="Claude Logo" />
-                <h1 class="title">Claudle</h1>
+                <img class="claude-symbol" src="./media/claude_symbol.svg" alt="" aria-hidden="true" />
+                <h1 id="game-title" class="title">Claudle</h1>
             </div>
             <h3 class="subtitle">Help Claude guess the word by giving one word clues</h3>
         </header>
-        <main>
-            <div class="game-board">
-                <p class="word-of-the-day"></p>
+        <main aria-labelledby="game-title">
+            <div class="game-board" aria-label="Claudle game board">
+                <p class="word-of-the-day" aria-live="polite"></p>
                 <div class="game-tiles"></div>
+                <p id="guess-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
                
-                <section class="clue-box">
-                    <textarea type="text" class="clue-input" rows="1" placeholder="Type a one word clue..."></textarea>
+                <section class="clue-box" aria-label="Clue entry">
+                    <input
+                        id="clue-input"
+                        class="clue-input"
+                        type="text"
+                        placeholder="Type a one word clue..."
+                        aria-invalid="false"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                    />
                     <div class="clue-box-controls">
-                        <button class="send-btn">↑</button>
+                        <button class="send-btn" aria-label="Submit clue">↑</button>
                     </div>
                 </section>
-                <p class="clue-error"></p>
+                <p id="clue-error" class="clue-error" role="alert" aria-live="assertive"></p>
             </div>
         </main>
         

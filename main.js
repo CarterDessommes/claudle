@@ -1,21 +1,25 @@
 let tiles;
-let current = 0;
 let row = 0
 let end_row = 6
 let errorMessage;
+let guessAnnouncement;
 
 
 document.addEventListener("DOMContentLoaded", () => {
     createTiles();
-    targetWord = setWord();
     const input = document.querySelector(".clue-input")
     const sendBtn = document.querySelector(".send-btn")
     errorMessage = document.querySelector(".clue-error")
+    guessAnnouncement = document.querySelector("#guess-announcement")
+    targetWord = setWord();
 
     
 
     input.addEventListener("input", (e) => {
         input.value = input.value.replace(/[^a-zA-Z]/g, "");
+        if (input.getAttribute("aria-invalid") === "true" && input.value !== "") {
+            cleanError()
+        }
     });
 
     input.addEventListener("keydown", (e) => {
@@ -31,7 +35,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function setWord() {
     let targetWord = "Flank"
-    document.querySelector(".word-of-the-day").innerHTML = `<p>Today's word: <em class="target-word">${targetWord}</em><p>`;
+    document.querySelector(".word-of-the-day").innerHTML = `Today's word: <em class="target-word">${targetWord}</em>`;
+    document.querySelector(".clue-input").setAttribute(
+        "aria-label",
+        `Today's word is ${targetWord}. Enter one English word as a clue to help Claude guess this word. Press Enter or use the Submit clue button.`
+    );
     return targetWord
 }
 
@@ -61,12 +69,37 @@ function populateRow(guess, targetWord) {
     }
 
     const start = row * 5;
+    const statusLabels = {
+        correct: "correct position",
+        present: "in the word but wrong position",
+        absent: "not in the word"
+    }
+
     for (let i = 0; i < 5; i++) {
         const tile = tiles[start + i];
         tile.textContent = guess[i] || "";
         tile.classList.remove("correct", "present", "absent");
         tile.classList.add(status[i]);
     }
+
+    announceGuess(guess, status, statusLabels, targetWord);
+}
+
+function announceGuess(guess, status, statusLabels, targetWord) {
+    const letterAnnouncements = status
+        .map((state, index) => `${guess[index]} ${statusLabels[state]}`)
+        .join(". ");
+
+    const turnsLeft = end_row - (row + 1);
+    let nextStepAnnouncement = "No turns left.";
+
+    if (guess.toUpperCase() === targetWord.toUpperCase()) {
+        nextStepAnnouncement = "Claude guessed the word.";
+    } else if (turnsLeft > 0) {
+        nextStepAnnouncement = `Enter another clue. You have ${turnsLeft} ${turnsLeft === 1 ? "turn" : "turns"} left.`;
+    }
+
+    guessAnnouncement.textContent = `Claude's guess ${row + 1}: ${guess}. ${letterAnnouncements}. ${nextStepAnnouncement}`;
 }
 
 function handleSubmit(input, targetWord) {
@@ -84,28 +117,40 @@ function handleSubmit(input, targetWord) {
 }
 
 function handleWin() {
-    showGameStatus("win", "You Win!", `Claude guessed "${targetWord}"`);
+    showGameStatus("win", "You Win!", `Claude guessed "${targetWord}". Come back tomorrow to play again.`);
 }
 
 function handleLoss() {
-    showGameStatus("lose", "You Lose", `Claude didn't guess "${targetWord}"`);
+    showGameStatus("lose", "You Lose", `Claude didn't guess "${targetWord}". Come back tomorrow to play again.`);
 }
 
 function showGameStatus(result, title, message) {
     const clueBox = document.querySelector(".clue-box");
     clueBox.classList.remove("clue-box");
     clueBox.classList.add("game-status", result);
+    clueBox.setAttribute("role", "status");
+    clueBox.setAttribute("aria-live", "polite");
+    clueBox.setAttribute("aria-label", title);
+    clueBox.setAttribute("tabindex", "-1");
     clueBox.innerHTML = `<h2>${title}</h2><p>${message}</p>`;
     cleanError();
+    clueBox.focus();
 }
 
 
 function createTiles() {
     const board = document.getElementsByClassName("game-tiles")[0];
-    for (let i = 0; i < 30; i++) {
-        const tile = document.createElement("div");
-        tile.classList.add("tile");
-        board.append(tile);
+    for (let rowIndex = 0; rowIndex < end_row; rowIndex++) {
+        const tileRow = document.createElement("div");
+        tileRow.classList.add("tile-row");
+
+        for (let columnIndex = 0; columnIndex < 5; columnIndex++) {
+            const tile = document.createElement("div");
+            tile.classList.add("tile");
+            tileRow.append(tile);
+        }
+
+        board.append(tileRow);
     }
     tiles = document.querySelectorAll(".tile");
 }
@@ -113,13 +158,13 @@ function createTiles() {
 function checkWordVailidity(clue) {
     // will have to wire this up with the backend to a word API
     if (clue === "") {
-        showError("Please enter a clue")
+        showError("Enter one clue word before sending.")
         return false
     }
 
     if (!isWord(clue)) {
         // if API has more verbose error logging will include error here
-        showError("This is not a word")
+        showError("Use one English word with letters only.")
         return false
     }
 
@@ -141,8 +186,16 @@ function isWord() {
 // Apart of 3.3.3 - Error Suggestion
 function showError(message) {
     errorMessage.textContent = message
+    const input = document.querySelector(".clue-input");
+    if (input) {
+        input.setAttribute("aria-invalid", "true")
+    }
 }
 
 function cleanError() {
     errorMessage.textContent = ""
+    const input = document.querySelector(".clue-input");
+    if (input) {
+        input.setAttribute("aria-invalid", "false")
+    }
 }
