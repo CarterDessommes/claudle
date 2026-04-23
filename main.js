@@ -11,11 +11,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const sendBtn = document.querySelector(".send-btn")
     errorMessage = document.querySelector(".clue-error")
     guessAnnouncement = document.querySelector("#guess-announcement")
-    targetWord = setWord();
+    const targetWord = setWord();
 
     
 
-    input.addEventListener("input", (e) => {
+    input.addEventListener("input", () => {
         input.value = input.value.replace(/[^a-zA-Z]/g, "");
         if (input.getAttribute("aria-invalid") === "true" && input.value !== "") {
             cleanError()
@@ -104,7 +104,7 @@ function announceGuess(guess, status, statusLabels, targetWord) {
 
 function handleSubmit(input, targetWord) {
     if (checkWordVailidity(input.value)) {
-        guess = sendToClaude(input.value)
+        const guess = sendToClaude(input.value)
         populateRow(guess, targetWord)
         input.value = ""
         row += 1

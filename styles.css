@@ -67,10 +67,6 @@
     --no-space: 0;
     --no-border: none;
     --no-outline: none;
-    --no-resize: none;
-    --input-white-space: nowrap;
-    --scrollbar-hidden: none;
-
     --tile-column-count: 5;
     --tile-column-width: 1fr;
 }
@@ -234,9 +230,6 @@ p {
     outline: var(--no-outline);
     font-family: var(--font-family-base);
     font-size: var(--input-size);
-    resize: var(--no-resize);
-    white-space: var(--input-white-space);
-    scrollbar-width: var(--scrollbar-hidden);
 }
 
 .clue-box {
