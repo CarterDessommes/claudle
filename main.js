@@ -117,6 +117,12 @@ function checkWordVailidity(clue) {
         return false
     }
 
+    if (!isWord(clue)) {
+        // if API has more verbose error logging will include error here
+        showError("This is not a word")
+        return false
+    }
+
     cleanError()
     return true
 }
@@ -126,6 +132,13 @@ function sendToClaude(clue) {
     return "CRANK"
 }
 
+function isWord() {
+    // will have to wire this up to some kind of API to verify if its an english word
+    return true
+}
+
+
+// Apart of 3.3.3 - Error Suggestion
 function showError(message) {
     errorMessage.textContent = message
 }
