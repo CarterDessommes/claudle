@@ -26,7 +26,6 @@
     --tile-border: 2px;
     --tile-font-size: 2.2vw;
     --tile-aspect-ratio: 1 / 1;
-
     --header-size: 3.2vw;
     --header-title-gap: .25rem;
     --subtitle-size: .8vw;
@@ -61,6 +60,7 @@
     --clue-radius: 1rem;
     --send-radius: 50%;
     --game-status-radius: 1rem;
+    --skip-link-radius: 1rem;
 
     --transparent-color: transparent;
 
@@ -101,6 +101,11 @@
         --clue-padding-x: 2.5vw;
         --game-status-padding: .5rem;
     }
+
+    .skip-link {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.65rem;
+    }
 }
 
 header {
@@ -135,6 +140,9 @@ body {
 
 .skip-link:focus {
     transform: translateY(0);
+    outline: var(--focus-outline-width) solid var(--text-color);
+    border: var(--focus-border-width) solid var(--text-color);
+    border-radius: var(--skip-link-radius);
 }
 
 .header-title {
