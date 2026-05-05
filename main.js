@@ -10,6 +10,11 @@ let clueInput;
 // App startup
 document.addEventListener("DOMContentLoaded", initializeGame);
 
+const SUPABASE_URL = "https://rnkdkgbamuonabyaysog.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_BK0y-hZCmhmfo9XCOQ9GLA_97w8XTrS";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 function initializeGame() {
     createTiles();
 
@@ -17,11 +22,14 @@ function initializeGame() {
     const sendBtn = document.querySelector(".send-btn")
     errorMessage = document.querySelector(".clue-error")
     guessAnnouncement = document.querySelector("#guess-announcement")
-    targetWord = setWordOfTheDay();
+    setWordOfTheDay().then(word => {
+        targetWord = word;
 
-    bindClueInputEvents(clueInput);
-    bindSubmitButton(sendBtn);
+        bindClueInputEvents(clueInput);
+        bindSubmitButton(sendBtn);
+    });
 }
+
 
 // Event wiring
 function bindClueInputEvents(input) {
@@ -54,15 +62,30 @@ function handleSendButtonClick() {
 
 // Word setup
 function setWordOfTheDay() {
-    const wordOfTheDay = "Flank"
+    return getRandomWordOfTheDay()
+        .then(wordOfTheDay => {
+            wordOfTheDay = capitalizeFirstLetter(wordOfTheDay);
 
-    document.querySelector(".word-of-the-day").innerHTML = `Today's word: <em class="target-word">${wordOfTheDay}</em>`;
-    clueInput.setAttribute(
-        "aria-label",
-        `Today's word is ${wordOfTheDay}. Enter one English word as a clue to help Claude guess this word. Press Enter or use the Submit clue button.`
-    );
+            document.querySelector(".word-of-the-day").innerHTML = `Today's word: <em class="target-word">${wordOfTheDay}</em>`;
+            clueInput.setAttribute(
+                "aria-label",
+                `Today's word is ${wordOfTheDay}. Enter one English word as a clue to help Claude guess this word. Press Enter or use the Submit clue button.`
+            );
 
-    return wordOfTheDay
+            return wordOfTheDay;
+        })
+        .catch(error => {
+            console.log(error + "failed to set word")
+            return "";
+        });
+}
+
+function capitalizeFirstLetter(word) {
+    if (word === "") {
+        return "";
+    }
+
+    return word[0].toUpperCase() + word.slice(1).toLowerCase();
 }
 
 // Turn handling
@@ -82,6 +105,57 @@ function handleSubmit(input, targetWord) {
         handleLoss()
     }
 }
+
+
+function getRandomWordOfTheDay() {
+    return db
+        .from("words")
+        .select("word", { count: "exact", head: true })
+        .eq("can_be_word_of_day", true)
+        .then(data => {
+            if (data.error) {
+                console.log(data.error.message);
+                return "";
+            }
+
+            if (data.count === null || data.count === 0) {
+                console.log("No word of the day options were found.");
+                return "";
+            }
+
+            const randomIndex = Math.floor(Math.random() * data.count);
+
+            return db
+                .from("words")
+                .select("word")
+                .eq("can_be_word_of_day", true)
+                .order("word")
+                .range(randomIndex, randomIndex)
+                .single();
+        })
+        .then(data => {
+            if (data === "") {
+                return "";
+            }
+
+            if (data.error) {
+                console.log(data.error.message);
+                return "";
+            }
+
+            if (!data.data) {
+                console.log("No word was returned.");
+                return "";
+            }
+
+            return data.data.word;
+        })
+        .catch(error => {
+            console.log(error.message);
+            return "";
+        });
+}
+
 
 function handleWin() {
     showGameStatus("win", "You Win!", `Claude guessed "${targetWord}". Come back tomorrow to play again.`);
