@@ -282,6 +282,11 @@ p {
     outline: var(--send-focus-outline-width) solid var(--text-color);
 }
 
+.send-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
 .tile.correct {
     background-color: var(--correct-color);
     border-color: var(--correct-color);
