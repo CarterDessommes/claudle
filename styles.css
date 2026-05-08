@@ -3,127 +3,131 @@
 }
 
 :root {
-    --font-family-base: "Nunito", sans-serif;
-    --page-background-color: #f5f0e8;
-    --text-color: #333;
-    --surface-color: white;
-    --surface-text-color: #fffaf1;
-    --border-color: #555;
-    --subtle-border-color: #ccc;
-    --accent-color: #d97757;
-    --correct-color: #6f8f59;
-    --absent-color: #8e8176;
-    --present-color: #c49b4d;
-    --error-color: #c0392b;
-
-    --full-width: 100%;
-    --header-width: 90vw;
-    --subtitle-width: 14%;
-    --game-status-width: 90%;
-    --board-width: 25vw;
-
-    --tile-gap: .45vw;
-    --tile-border: 2px;
-    --tile-font-size: 2.2vw;
-    --tile-aspect-ratio: 1 / 1;
-    --header-size: 3.2vw;
-    --header-title-gap: .25rem;
-    --subtitle-size: .8vw;
-    --word-size: 1.2vw;
-    --target-word-size: 1.65vw;
-    --paragraph-size: medium;
-    --input-size: 1.1vw;
-    --error-size: .95vw;
-    --send-size: 2.2vw;
-    --send-font-size: 1.25vw;
-
-    --font-weight-light: 300;
-    --font-weight-bold: bold;
-
-    --header-margin-top: 1.2vw;
-    --game-margin-top: 2vw;
-    --game-section-spacing: .5rem;
-    --send-margin-left: .5rem;
-    --game-status-margin-top: 1.5rem;
-    --error-margin-top: .5vw;
-
-    --clue-padding-y: .7vw;
-    --clue-padding-x: 1vw;
-    --game-status-padding: 1.2rem;
-
-    --clue-border-width: 1px;
-    --focus-border-width: 1px;
-    --focus-outline-width: 1.5px;
-    --send-focus-outline-width: 2.5px;
-    --game-status-border-width: 2px;
-
-    --clue-radius: 1rem;
-    --send-radius: 50%;
-    --game-status-radius: 1rem;
-    --skip-link-radius: 1rem;
-
-    --transparent-color: transparent;
-
-    --no-space: 0;
-    --no-border: none;
-    --no-outline: none;
-    --tile-column-count: 5;
-    --tile-column-width: 1fr;
-}
-
-@media (max-width: 600px) {
-    :root {
-        --subtitle-width: 40%;
-        --board-width: 70vw;
-
-        --tile-gap: 1vw;
-        --tile-border: 1.5px;
-        --tile-font-size: 7vw;
-
-        --header-size: 9vw;
-        --subtitle-size: 2.4vw;
-        --word-size: 3vw;
-        --target-word-size: 4.5vw;
-        --input-size: 3.2vw;
-        --error-size: 3.5vw;
-        --send-size: 6.5vw;
-        --send-font-size: 4vw;
-
-        --focus-outline-width: 1px;
-        --send-focus-outline-width: 2px;
-
-        --header-margin-top: 2vw;
-        --game-section-spacing: 2vw;
-        --game-status-margin-top: .8rem;
-        --error-margin-top: 2vw;
-
-        --clue-padding-y: 2vw;
-        --clue-padding-x: 2.5vw;
-        --game-status-padding: .5rem;
-    }
-
-    .skip-link {
-        padding: 0.2rem 0.4rem;
-        font-size: 0.65rem;
-    }
-}
-
-header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: var(--header-width);
-    margin-top: var(--header-margin-top);
-    margin-bottom: var(--no-space);
+    --font-family: "Nunito", sans-serif;
+    --page-bg: #f5f0e8;
+    --text: #333;
+    --surface: #fff;
+    --surface-text: #fffaf1;
+    --border: #555;
+    --subtle-border: #ccc;
+    --accent: #d97757;
+    --correct: #6f8f59;
+    --present: #c49b4d;
+    --absent: #8e8176;
+    --error: #c0392b;
+    --game-width: clamp(10rem, min(calc(100vw - 2rem), calc(80vh - 9.6rem)), 25rem);
+    --tile-gap: clamp(0.25rem, 1vh, 0.45rem);
+    --brand-size: clamp(1.6rem, 5.5vh, 3.2rem);
+    --subtitle-size: clamp(0.7rem, 1.55vh, 0.9rem);
+    --word-size: clamp(0.8rem, 1.8vh, 1.05rem);
+    --target-word-size: clamp(1rem, 2.25vh, 1.35rem);
+    --tile-font-size: clamp(1.3rem, 3.8vh, 2.2rem);
+    --input-size: clamp(0.8rem, 1.7vh, 1rem);
+    --control-size: clamp(1.75rem, 3.7vh, 2.2rem);
+    --game-margin-top: clamp(0.4rem, 2vh, 1.25rem);
+    --clue-padding-y: clamp(0.35rem, 1.2vh, 0.65rem);
+    --clue-padding-x: clamp(0.5rem, 1.6vh, 0.85rem);
 }
 
 body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    background-color: var(--page-background-color);
-    font-family: var(--font-family-base);
-    color: var(--text-color);
+    min-height: 100vh;
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--text);
+    font-family: var(--font-family);
+}
+
+input {
+    font: inherit;
+}
+
+header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(90vw, 48rem);
+    margin-top: clamp(0.25rem, 1.2vh, 0.75rem);
+}
+
+main {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    justify-items: center;
+}
+
+.header-title {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.title {
+    margin: 0;
+    font-size: var(--brand-size);
+}
+
+.claude-symbol {
+    max-height: var(--brand-size);
+}
+
+.subtitle {
+    width: 14rem;
+    margin: 0;
+    font-size: var(--subtitle-size);
+    font-weight: 300;
+    text-align: center;
+}
+
+.loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background: var(--page-bg);
+    color: var(--text);
+    transition: opacity 180ms ease, visibility 180ms ease;
+}
+
+.loading-screen p {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.app-loading > .skip-link,
+.app-loading > header,
+.app-loading > main {
+    visibility: hidden;
+}
+
+.app-ready .loading-screen {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.loading-spinner {
+    width: 3rem;
+    aspect-ratio: 1;
+    border: 4px solid var(--subtle-border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 850ms linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .skip-link {
@@ -132,32 +136,21 @@ body {
     left: 0;
     transform: translateY(-120%);
     padding: 0.5rem 0.75rem;
-    background: var(--surface-color);
-    color: var(--text-color);
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
     text-decoration: none;
 }
 
 .skip-link:focus {
     transform: translateY(0);
-    outline: var(--focus-outline-width) solid var(--text-color);
-    border: var(--focus-border-width) solid var(--text-color);
-    border-radius: var(--skip-link-radius);
-}
-
-.header-title {
-    display: flex;
-    align-items: center;
-    gap: var(--header-title-gap);
-    padding: var(--no-space);
-}
-
-.header-title h1 {
-    margin: var(--no-space);
-    font-size: var(--header-size);
+    border-color: var(--text);
+    border-radius: 1rem;
+    outline: 1.5px solid var(--text);
 }
 
 .game-board {
+    grid-column: 2;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -165,12 +158,31 @@ body {
     margin-top: var(--game-margin-top);
 }
 
-.claude-symbol {
-    max-height: var(--header-size);
+.board-play-area,
+.game-tiles,
+.clue-box {
+    width: var(--game-width);
+}
+
+.board-play-area {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.word-of-the-day {
+    margin: 0 0 0.5rem;
+    font-size: var(--word-size);
+    font-weight: 300;
+}
+
+.target-word {
+    font-size: var(--target-word-size);
+    font-weight: 700;
 }
 
 .game-tiles {
-    width: var(--board-width);
     display: flex;
     flex-direction: column;
     gap: var(--tile-gap);
@@ -178,31 +190,164 @@ body {
 
 .tile-row {
     display: grid;
-    grid-template-columns: repeat(var(--tile-column-count), var(--tile-column-width));
+    grid-template-columns: repeat(5, 1fr);
     gap: var(--tile-gap);
 }
 
-.target-word {
-    font-weight: var(--font-weight-bold);
-    font-size: var(--target-word-size);
+.tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    font-size: var(--tile-font-size);
+    font-weight: 700;
+    transform-origin: center;
+    will-change: transform;
 }
 
-.word-of-the-day {
-    margin: var(--no-space) var(--no-space) var(--game-section-spacing);
-    font-size: var(--word-size);
+.tile.revealing {
+    animation: tile-reveal 600ms ease-in-out both;
 }
 
-h3 {
-    margin-top: var(--no-space);
-    font-weight: var(--font-weight-light);
-    font-size: var(--subtitle-size);
-    text-align: center;
-    width: var(--subtitle-width);
+@keyframes tile-reveal {
+    0% {
+        background: var(--surface);
+        border-color: var(--border);
+        color: transparent;
+        transform: scaleY(1);
+    }
+
+    49% {
+        background: var(--surface);
+        border-color: var(--border);
+        color: transparent;
+        transform: scaleY(0);
+    }
+
+    50% {
+        background: var(--tile-color);
+        border-color: var(--tile-color);
+        color: var(--surface-text);
+        transform: scaleY(0);
+    }
+
+    100% {
+        background: var(--tile-color);
+        border-color: var(--tile-color);
+        color: var(--surface-text);
+        transform: scaleY(1);
+    }
 }
 
-p {
-    font-size: var(--paragraph-size);
-    font-weight: var(--font-weight-light);
+@media (prefers-reduced-motion: reduce) {
+    .tile.revealing {
+        animation: none;
+    }
+}
+
+.tile.correct {
+    --tile-color: var(--correct);
+}
+
+.tile.present {
+    --tile-color: var(--present);
+}
+
+.tile.absent {
+    --tile-color: var(--absent);
+}
+
+.tile.correct,
+.tile.present,
+.tile.absent {
+    background: var(--tile-color);
+    border-color: var(--tile-color);
+    color: var(--surface-text);
+}
+
+.clue-box {
+    display: flex;
+    align-items: center;
+    margin-top: clamp(0.4rem, 1.8vh, 1rem);
+    padding: var(--clue-padding-y) var(--clue-padding-x);
+    border: 1px solid var(--subtle-border);
+    border-radius: 1rem;
+    background: var(--surface);
+}
+
+.clue-box:focus-within {
+    border-color: var(--text);
+    outline: 1.5px solid var(--text);
+}
+
+.clue-input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    outline: 0;
+    font-family: var(--font-family);
+    font-size: var(--input-size);
+}
+
+.clue-box-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.send-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-size);
+    height: var(--control-size);
+    margin-left: 0.5rem;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--surface-text);
+    font-size: clamp(1rem, 2.1vh, 1.25rem);
+    line-height: 1;
+}
+
+.send-btn:focus-visible {
+    outline: 2.5px solid var(--text);
+}
+
+.send-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.send-btn.is-waiting:disabled {
+    cursor: wait;
+    opacity: 1;
+}
+
+.send-spinner {
+    display: none;
+    width: 56%;
+    border-width: 2px;
+    border-color: rgb(255 250 241 / 35%);
+    border-top-color: var(--surface-text);
+}
+
+.send-btn.is-waiting .send-icon {
+    display: none;
+}
+
+.send-btn.is-waiting .send-spinner {
+    display: block;
+}
+
+.clue-error {
+    margin-top: clamp(0.25rem, 0.9vh, 0.5rem);
+    color: var(--error);
+    font-size: clamp(0.75rem, 1.6vh, 0.95rem);
 }
 
 .sr-only {
@@ -217,130 +362,155 @@ p {
     border: 0;
 }
 
-.tile {
-  width: var(--full-width);
-  aspect-ratio: var(--tile-aspect-ratio);
-  border: var(--tile-border) solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--tile-font-size);
-  font-weight: var(--font-weight-bold);
-}
-
-
-.clue-input {
-    width: var(--full-width);
-    min-width: 0;
-    margin: 0;
-    border: var(--no-border);
-    background: var(--transparent-color);
-    outline: var(--no-outline);
-    font-family: var(--font-family-base);
-    font-size: var(--input-size);
-}
-
-.clue-box {
-    display: flex;
-    width: var(--board-width);
-    border-radius: var(--clue-radius);
-    padding: var(--clue-padding-y) var(--clue-padding-x);
-    border: var(--clue-border-width) solid var(--subtle-border-color);
-    background: var(--surface-color);
-    margin-top: var(--game-section-spacing);
-    align-items: center;
-}
-
-/* Apart of 2.4.7 - Focus Visible */
-.clue-box:has(.clue-input:focus-visible) {
-    outline: var(--focus-outline-width) solid var(--text-color);
-    border: var(--focus-border-width) solid var(--text-color);
-}
-
-.clue-box-controls { 
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-end;
-    align-items: center;
-}
-
-.send-btn {
-    width: var(--send-size);
-    height: var(--send-size);
-    border-radius: var(--send-radius);
-    border: var(--clue-border-width) solid var(--accent-color);
-    background: var(--accent-color);
-    color: var(--surface-text-color);
-    font-size: var(--send-font-size);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-left: var(--send-margin-left);
-}
-
-.send-btn:focus-visible {
-    outline: var(--send-focus-outline-width) solid var(--text-color);
-}
-
-.send-btn:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-}
-
-.tile.correct {
-    background-color: var(--correct-color);
-    border-color: var(--correct-color);
-    color: var(--surface-text-color);
-}
-
-
-.tile.absent {
-    background-color: var(--absent-color);
-    border-color: var(--absent-color);
-    color: var(--surface-text-color);
-}
-
-.tile.present {
-    background-color: var(--present-color);
-    border-color: var(--present-color);
-    color: var(--surface-text-color);
-}
-
-.clue-error {
-    color: var(--error-color);
-    font-size: var(--error-size);
-    margin-top: var(--error-margin-top);
-}
-
-.game-status.lose,
-.game-status.win {
-    border: solid var(--game-status-border-width);
-    border-radius: var(--game-status-radius);
-    padding: var(--game-status-padding);
-    color: var(--surface-text-color);
-    margin-top: var(--game-status-margin-top);
-    width: var(--game-status-width);
-    box-sizing: border-box;
+.game-status {
+    width: 90%;
+    margin-top: clamp(0.6rem, 2.5vh, 1.5rem);
+    padding: clamp(0.55rem, 2vh, 1.2rem);
+    border: 2px solid;
+    border-radius: 1rem;
+    color: var(--surface-text);
     text-align: center;
 }
 
 .game-status:focus {
-    outline: var(--focus-outline-width) solid var(--text-color);
-    border: var(--focus-border-width) solid var(--text-color);
+    border-color: var(--text);
+    outline: 1.5px solid var(--text);
 }
 
 .game-status.win {
-    background-color: var(--correct-color);
+    background: var(--correct);
 }
 
 .game-status.lose {
-    background-color: var(--absent-color);
+    background: var(--absent);
+}
+
+.game-status h2,
+.game-status p {
+    margin: 0;
 }
 
 .game-status h2 {
-    margin: var(--no-space);
+    font-size: clamp(1rem, 2.4vh, 1.35rem);
+    line-height: 1.1;
 }
 
 .game-status p {
-    margin: var(--no-space);
+    font-size: clamp(0.78rem, 1.8vh, 1rem);
+    font-weight: 300;
+    line-height: 1.3;
+}
+
+.game-status-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(0.4rem, 1.2vh, 0.65rem);
+    margin-top: clamp(0.5rem, 1.8vh, 1rem);
+}
+
+.thoughts-btn,
+.play-again-btn {
+    font-size: clamp(0.78rem, 1.8vh, 1rem);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.thoughts-btn {
+    padding: clamp(0.35rem, 1vh, 0.55rem) clamp(0.65rem, 1.8vh, 1rem);
+    border: 1px solid var(--surface-text);
+    border-radius: 999px;
+    background: var(--surface-text);
+    color: var(--text);
+}
+
+.play-again-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--surface-text);
+    text-decoration: underline;
+    text-underline-offset: 0.18rem;
+}
+
+.thoughts-btn:focus-visible,
+.play-again-btn:focus-visible {
+    outline: 2.5px solid var(--text);
+    outline-offset: 2px;
+}
+
+.game-board.thoughts-mode {
+    width: min(36rem, calc(100vw - 2rem));
+    margin-top: 1rem;
+}
+
+.thoughts-view {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin-top: 1.5rem;
+    color: var(--text);
+}
+
+.thoughts-view h3 {
+    width: auto;
+    margin: 0 0 1rem;
+    font-size: 1.8rem;
+    text-align: center;
+}
+
+.thought-entry {
+    margin-top: 0.8rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--subtle-border);
+}
+
+.thought-entry:first-of-type {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.thought-entry:focus-visible {
+    border-radius: 0.5rem;
+    outline: 2.5px solid var(--text);
+    outline-offset: 0.25rem;
+}
+
+.thought-entry p {
+    margin: 0.25rem 0;
+    font-weight: 300;
+    line-height: 1.45;
+}
+
+.thought-entry strong em {
+    font-weight: 900;
+}
+
+.thoughts-view .play-again-btn {
+    align-self: center;
+    margin-top: 1.25rem;
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--surface-text);
+    text-decoration: none;
+}
+
+@media (max-width: 900px) {
+    main {
+        grid-template-columns: 1fr;
+    }
+
+    .game-board {
+        grid-column: 1;
+    }
+}
+
+@media (max-width: 600px) {
+    .skip-link {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.65rem;
+    }
 }
