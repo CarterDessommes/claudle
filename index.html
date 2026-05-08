@@ -13,10 +13,14 @@
             rel="stylesheet"
         />
         <link rel="stylesheet" href="styles.css" />
-        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="main.js"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script defer src="main.js"></script>
     </head>
-    <body>
+    <body class="app-loading">
+        <div class="loading-screen" role="status" aria-live="polite">
+            <div class="loading-spinner" aria-hidden="true"></div>
+            <p>Preparing today's word</p>
+        </div>
         <a class="skip-link" href="#clue-input">Skip to game</a>
         <header>
             <div class="header-title">
@@ -27,10 +31,12 @@
         </header>
         <main aria-labelledby="game-title">
             <div class="game-board" aria-label="Claudle game board">
-                <p class="word-of-the-day" aria-live="polite"></p>
-                <div class="game-tiles"></div>
-                <p id="guess-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-               
+                <div class="board-play-area">
+                    <p class="word-of-the-day" aria-live="polite"></p>
+                    <div class="game-tiles"></div>
+                    <p id="guess-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+                </div>
+
                 <section class="clue-box" aria-label="Clue entry">
                     <input
                         id="clue-input"
@@ -41,9 +47,13 @@
                         autocomplete="off"
                         autocapitalize="off"
                         spellcheck="false"
+                        disabled
                     />
                     <div class="clue-box-controls">
-                        <button class="send-btn" aria-label="Submit clue">↑</button>
+                        <button class="send-btn" aria-label="Submit clue" disabled>
+                            <span class="send-icon" aria-hidden="true">↑</span>
+                            <span class="loading-spinner send-spinner" aria-hidden="true"></span>
+                        </button>
                     </div>
                 </section>
                 <p id="clue-error" class="clue-error" role="alert" aria-live="assertive"></p>
