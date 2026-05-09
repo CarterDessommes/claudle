@@ -1,44 +1,55 @@
-// Game state
-let tiles;
-let row = 0
-let end_row = 6
-let errorMessage;
-let guessAnnouncement;
-let targetWord;
-let clueInput;
-
-// App startup
-document.addEventListener("DOMContentLoaded", initializeGame);
-
 const SUPABASE_URL = "https://rnkdkgbamuonabyaysog.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_BK0y-hZCmhmfo9XCOQ9GLA_97w8XTrS";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJua2RrZ2JhbXVvbmFieWF5c29nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NjA0MTIsImV4cCI6MjA5MzQzNjQxMn0.eC_Xj8wmSAcQnHNsjNE7nmj9pKBzI0sMiVOffvfV3M8";
+
+const WORD_LENGTH = 5;
+const MAX_TURNS = 6;
+const TILE_REVEAL_DURATION_MS = 600;
+const TILE_REVEAL_STAGGER_MS = 180;
+const DAILY_WORD_START_DATE = new Date(2026, 0, 1).getTime();
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+let tiles = [];
+let currentRow = 0;
+let targetWord = "";
+let waitingForAi = false;
+let clueHistory = [];
+let guessHistory = [];
+let thoughtHistory = [];
+let elements = {};
+
+document.addEventListener("DOMContentLoaded", initializeGame);
+
 function initializeGame() {
+    elements = {
+        board: document.querySelector(".game-tiles"),
+        clueBox: document.querySelector(".clue-box"),
+        clueInput: document.querySelector(".clue-input"),
+        errorMessage: document.querySelector(".clue-error"),
+        guessAnnouncement: document.querySelector("#guess-announcement"),
+        skipLink: document.querySelector(".skip-link"),
+        wordOfDay: document.querySelector(".word-of-the-day"),
+        sendButton: document.querySelector(".send-btn"),
+    };
+
     createTiles();
-
-    clueInput = document.querySelector(".clue-input")
-    const sendBtn = document.querySelector(".send-btn")
-    errorMessage = document.querySelector(".clue-error")
-    guessAnnouncement = document.querySelector("#guess-announcement")
-    setWordOfTheDay().then(word => {
-        targetWord = word;
-
-        bindClueInputEvents(clueInput);
-        bindSubmitButton(sendBtn);
-    });
+    loadWordOfTheDay()
+        .then(word => {
+            targetWord = word;
+            elements.clueInput.addEventListener("input", handleClueInputChange);
+            elements.clueInput.addEventListener("keydown", handleClueInputKeydown);
+            elements.sendButton.addEventListener("click", handleSendButtonClick);
+            setGameReady();
+        });
 }
 
-
-// Event wiring
-function bindClueInputEvents(input) {
-    input.addEventListener("input", handleClueInputChange);
-    input.addEventListener("keydown", handleClueInputKeydown);
-}
-
-function bindSubmitButton(sendBtn) {
-    sendBtn.addEventListener("click", handleSendButtonClick);
+function setGameReady() {
+    elements.clueInput.disabled = false;
+    elements.sendButton.disabled = false;
+    elements.sendButton.setAttribute("aria-disabled", "false");
+    document.body.classList.remove("app-loading");
+    document.body.classList.add("app-ready");
 }
 
 function handleClueInputChange(event) {
@@ -46,109 +57,147 @@ function handleClueInputChange(event) {
     input.value = input.value.replace(/[^a-zA-Z]/g, "");
 
     if (input.getAttribute("aria-invalid") === "true" && input.value !== "") {
-        cleanError()
+        clearError();
     }
 }
 
 function handleClueInputKeydown(event) {
     if (event.key === "Enter") {
-        handleSubmit(event.currentTarget, targetWord)
+        handleSubmit();
     }
 }
 
 function handleSendButtonClick() {
-    handleSubmit(clueInput, targetWord)
+    handleSubmit();
 }
 
-// Word setup
-function setWordOfTheDay() {
-    return getRandomWordOfTheDay()
-        .then(wordOfTheDay => {
-            wordOfTheDay = capitalizeFirstLetter(wordOfTheDay);
+function loadWordOfTheDay() {
+    return getWordOfTheDay()
+        .then(word => {
+            const formattedWord = formatWord(word);
 
-            document.querySelector(".word-of-the-day").innerHTML = `Today's word: <em class="target-word">${wordOfTheDay}</em>`;
-            clueInput.setAttribute(
+            elements.wordOfDay.replaceChildren(
+                "Today's word: ",
+                createElement("em", "target-word", formattedWord),
+            );
+            elements.clueInput.setAttribute(
                 "aria-label",
-                `Today's word is ${wordOfTheDay}. Enter one English word as a clue to help Claude guess this word. Press Enter or use the Submit clue button.`
+                `Today's word is ${formattedWord}. Enter one English word as a clue to help Claude guess this word.`,
             );
 
-            return wordOfTheDay;
-        })
-        .catch(error => {
-            console.log(error + "failed to set word")
-            return "";
+            return formattedWord;
         });
 }
 
-function capitalizeFirstLetter(word) {
-    if (word === "") {
-        return "";
-    }
-
-    return word[0].toUpperCase() + word.slice(1).toLowerCase();
+function formatWord(word) {
+    const cleanWord = String(word || "").trim();
+    return cleanWord ? cleanWord[0].toUpperCase() + cleanWord.slice(1).toLowerCase() : "";
 }
 
-// Turn handling
-function handleSubmit(input, targetWord) {
-    if (!checkWordValidity(input.value)) {
-        return
+function handleSubmit() {
+    if (waitingForAi) {
+        return;
     }
 
-    const guess = sendToClaude(input.value)
-    populateRow(guess, targetWord)
-    input.value = ""
-    row += 1
+    setWaitingForAi(true);
 
-    if (guess.toUpperCase() === targetWord.toUpperCase()) {
-        handleWin()
-    } else if (row === end_row) {
-        handleLoss()
+    const clue = elements.clueInput.value.trim().toLowerCase();
+
+    checkClue(clue)
+        .then(isValidClue => {
+            if (!isValidClue) {
+                setWaitingForAi(false);
+                return null;
+            }
+
+            const cluesForTurn = clueHistory.concat(clue);
+
+            return getAiGuess(cluesForTurn, guessHistory)
+                .then(aiResult => handleAiResult(aiResult, clue, cluesForTurn));
+        })
+        .catch(error => {
+            console.log(error.message);
+            showError("Something went wrong. Please try again.");
+            setWaitingForAi(false);
+        });
+}
+
+function handleAiResult(aiResult, clue, cluesForTurn) {
+    if (!aiResult.guess) {
+        showError(aiResult.error || "Claude could not make a guess. Please try again.");
+        setWaitingForAi(false);
+        return null;
+    }
+
+    elements.clueInput.value = "";
+    clueHistory = cluesForTurn;
+    guessHistory = guessHistory.concat(aiResult.guess);
+    thoughtHistory = thoughtHistory.concat({
+        clue,
+        guess: aiResult.guess,
+        reasoning: aiResult.reasoning || "Claude did not share reasoning for this guess.",
+    });
+
+    return populateRow(aiResult.guess, targetWord)
+        .then(() => {
+            currentRow += 1;
+
+            if (aiResult.guess.toUpperCase() === targetWord.toUpperCase()) {
+                showGameStatus("win", "You Win!", `Claude guessed "${targetWord}". Come back tomorrow to play again.`);
+            } else if (currentRow === MAX_TURNS) {
+                showGameStatus("lose", "You Lose", `Claude didn't guess "${targetWord}". Come back tomorrow to play again.`);
+            } else {
+                setWaitingForAi(false);
+            }
+        });
+}
+
+function setWaitingForAi(waiting) {
+    waitingForAi = waiting;
+    elements.clueInput.disabled = waiting;
+    elements.sendButton.disabled = waiting;
+    elements.sendButton.classList.toggle("is-waiting", waiting);
+    elements.sendButton.setAttribute("aria-busy", String(waiting));
+    elements.sendButton.setAttribute("aria-disabled", String(waiting));
+    elements.sendButton.setAttribute("aria-label", waiting ? "Waiting for Claude response" : "Submit clue");
+
+    if (waiting) {
+        announceToScreenReader("Guess processing.");
     }
 }
 
-
-function getRandomWordOfTheDay() {
+function getWordOfTheDay() {
     return db
         .from("words")
         .select("word", { count: "exact", head: true })
         .eq("can_be_word_of_day", true)
-        .then(data => {
-            if (data.error) {
-                console.log(data.error.message);
+        .then(countResult => {
+            if (countResult.error || !countResult.count) {
+                console.log(countResult.error || "No word of the day options were found.");
                 return "";
             }
 
-            if (data.count === null || data.count === 0) {
-                console.log("No word of the day options were found.");
-                return "";
-            }
-
-            const randomIndex = Math.floor(Math.random() * data.count);
+            const dailyWordIndex = getDailyWordIndex(countResult.count);
 
             return db
                 .from("words")
                 .select("word")
                 .eq("can_be_word_of_day", true)
                 .order("word")
-                .range(randomIndex, randomIndex)
+                .range(dailyWordIndex, dailyWordIndex)
                 .single();
         })
-        .then(data => {
-            if (data === "") {
+        .then(wordResult => {
+            if (wordResult === "") {
                 return "";
             }
 
-            if (data.error) {
-                console.log(data.error.message);
+            if (wordResult.error || !wordResult.data) {
+                console.log(wordResult.error || "No word was returned.");
                 return "";
             }
 
-            if (!data.data) {
-                console.log("No word was returned.");
-                return "";
-            }
-
-            return data.data.word;
+            return wordResult.data.word;
         })
         .catch(error => {
             console.log(error.message);
@@ -156,155 +205,364 @@ function getRandomWordOfTheDay() {
         });
 }
 
+function getDailyWordIndex(wordCount) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const daysSinceStart = Math.floor((today - DAILY_WORD_START_DATE) / MS_PER_DAY);
 
-function handleWin() {
-    showGameStatus("win", "You Win!", `Claude guessed "${targetWord}". Come back tomorrow to play again.`);
+    return hashDailyWordSeed(daysSinceStart) % wordCount;
 }
 
-function handleLoss() {
-    showGameStatus("lose", "You Lose", `Claude didn't guess "${targetWord}". Come back tomorrow to play again.`);
+function hashDailyWordSeed(daysSinceStart) {
+    let hash = daysSinceStart ^ 0x9e3779b9;
+    hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+    hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+
+    return (hash ^ (hash >>> 16)) >>> 0;
 }
 
-// Board rendering
 function createTiles() {
-    const board = document.getElementsByClassName("game-tiles")[0];
+    const fragment = document.createDocumentFragment();
 
-    for (let rowIndex = 0; rowIndex < end_row; rowIndex++) {
-        const tileRow = document.createElement("div");
-        tileRow.classList.add("tile-row");
+    for (let rowIndex = 0; rowIndex < MAX_TURNS; rowIndex += 1) {
+        const row = createElement("div", "tile-row");
 
-        for (let columnIndex = 0; columnIndex < 5; columnIndex++) {
-            const tile = document.createElement("div");
-            tile.classList.add("tile");
-            tileRow.append(tile);
+        for (let columnIndex = 0; columnIndex < WORD_LENGTH; columnIndex += 1) {
+            row.append(createElement("div", "tile"));
         }
 
-        board.append(tileRow);
+        fragment.append(row);
     }
 
-    tiles = document.querySelectorAll(".tile");
+    elements.board.append(fragment);
+    tiles = Array.from(document.querySelectorAll(".tile"));
 }
 
-function populateRow(guess, targetWord) {
-    guess = guess.toUpperCase();
-    targetWord = targetWord.toUpperCase()
+function populateRow(guess, answer) {
+    const normalizedGuess = guess.toUpperCase();
+    const statuses = scoreGuess(normalizedGuess, answer.toUpperCase());
+    const start = currentRow * WORD_LENGTH;
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-    const counts = {}
-    const status = Array(5).fill("absent");
+    for (let index = 0; index < WORD_LENGTH; index += 1) {
+        const tile = tiles[start + index];
+        tile.classList.remove("correct", "present", "absent", "revealing");
+        tile.style.animationDelay = "";
+        tile.textContent = "";
 
-    for (const ch of targetWord) {
-        counts[ch] = (counts[ch] || 0) + 1;
-    }
-
-    for (let i = 0; i < 5; i++) {
-        if (guess[i] === targetWord[i]) {
-            status[i] = "correct";
-            counts[guess[i]]--;
-        }
-    }
-
-    for (let i = 0; i < 5; i++) {
-        if (status[i] === "correct") {
+        if (prefersReducedMotion) {
+            tile.textContent = normalizedGuess[index] || "";
+            tile.classList.add(statuses[index]);
             continue;
         }
 
-        if (counts[guess[i]] > 0) {
-            status[i] = "present";
-            counts[guess[i]]--;
+        window.setTimeout(() => {
+            tile.classList.add(statuses[index], "revealing");
+
+            window.setTimeout(() => {
+                tile.textContent = normalizedGuess[index] || "";
+            }, TILE_REVEAL_DURATION_MS / 2);
+        }, index * TILE_REVEAL_STAGGER_MS);
+    }
+
+    announceGuess(normalizedGuess, statuses, answer);
+    return waitForTileReveal();
+}
+
+function scoreGuess(guess, answer) {
+    const letterCounts = {};
+    const statuses = Array(WORD_LENGTH).fill("absent");
+
+    for (const letter of answer) {
+        letterCounts[letter] = (letterCounts[letter] || 0) + 1;
+    }
+
+    for (let index = 0; index < WORD_LENGTH; index += 1) {
+        if (guess[index] === answer[index]) {
+            statuses[index] = "correct";
+            letterCounts[guess[index]] -= 1;
         }
     }
 
-    const start = row * 5;
-
-    for (let i = 0; i < 5; i++) {
-        const tile = tiles[start + i];
-        tile.textContent = guess[i] || "";
-        tile.classList.remove("correct", "present", "absent");
-        tile.classList.add(status[i]);
+    for (let index = 0; index < WORD_LENGTH; index += 1) {
+        if (statuses[index] !== "correct" && letterCounts[guess[index]] > 0) {
+            statuses[index] = "present";
+            letterCounts[guess[index]] -= 1;
+        }
     }
 
-    announceGuess(guess, status, targetWord);
+    return statuses;
 }
 
-// Screen reader announcements
-function announceGuess(guess, status, targetWord) {
+function waitForTileReveal() {
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion) {
+        return Promise.resolve();
+    }
+
+    return new Promise(resolve => {
+        const revealTime = TILE_REVEAL_DURATION_MS + TILE_REVEAL_STAGGER_MS * (WORD_LENGTH - 1);
+        window.setTimeout(resolve, revealTime);
+    });
+}
+
+function announceGuess(guess, statuses, answer) {
     const statusLabels = {
         correct: "correct position",
         present: "in the word but wrong position",
-        absent: "not in the word"
-    }
-
-    const letterAnnouncements = status
-        .map((state, index) => `${guess[index]} ${statusLabels[state]}`)
+        absent: "not in the word",
+    };
+    const letters = statuses
+        .map((status, index) => `${guess[index]} ${statusLabels[status]}`)
         .join(". ");
+    const turnsLeft = MAX_TURNS - currentRow - 1;
+    let nextStep = "No turns left.";
 
-    const turnsLeft = end_row - (row + 1);
-    let nextStepAnnouncement = "No turns left.";
-
-    if (guess.toUpperCase() === targetWord.toUpperCase()) {
-        nextStepAnnouncement = "Claude guessed the word.";
+    if (guess.toUpperCase() === answer.toUpperCase()) {
+        nextStep = "Claude guessed the word.";
     } else if (turnsLeft > 0) {
-        nextStepAnnouncement = `Enter another clue. You have ${turnsLeft} ${turnsLeft === 1 ? "turn" : "turns"} left.`;
+        nextStep = `Enter another clue. You have ${turnsLeft} ${turnsLeft === 1 ? "turn" : "turns"} left.`;
     }
 
-    guessAnnouncement.textContent = `Claude's guess ${row + 1}: ${guess}. ${letterAnnouncements}. ${nextStepAnnouncement}`;
+    announceToScreenReader(`Claude's guess ${currentRow + 1}: ${guess}. ${letters}. ${nextStep}`);
+}
+
+function announceToScreenReader(message) {
+    elements.guessAnnouncement.textContent = "";
+    window.setTimeout(() => {
+        elements.guessAnnouncement.textContent = message;
+    }, 0);
 }
 
 function showGameStatus(result, title, message) {
-    const clueBox = document.querySelector(".clue-box");
-    clueBox.classList.remove("clue-box");
-    clueBox.classList.add("game-status", result);
-    clueBox.setAttribute("role", "status");
-    clueBox.setAttribute("aria-live", "polite");
-    clueBox.setAttribute("aria-label", title);
-    clueBox.setAttribute("tabindex", "-1");
-    clueBox.innerHTML = `<h2>${title}</h2><p>${message}</p>`;
-    cleanError();
-    clueBox.focus();
+    const status = elements.clueBox;
+
+    status.className = `game-status ${result}`;
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    status.setAttribute("aria-label", title);
+    status.setAttribute("tabindex", "-1");
+    status.replaceChildren(
+        createElement("h2", "", title),
+        createElement("p", "", message),
+        createStatusActions(),
+    );
+
+    clearError();
+    status.focus();
 }
 
-// Validation and 
-function checkWordValidity(clue) {
-    // Will connect to a word API later.
-    if (clue === "") {
-        showError("Enter one clue word before sending.")
-        return false
+function createStatusActions() {
+    const actions = createElement("div", "game-status-actions");
+    const thoughtsButton = createElement("button", "thoughts-btn", "See Claude's thoughts");
+    const playAgainButton = createElement("button", "play-again-btn", "Play again");
+
+    thoughtsButton.type = "button";
+    playAgainButton.type = "button";
+    thoughtsButton.addEventListener("click", showClaudeThoughts);
+    playAgainButton.addEventListener("click", handlePlayAgain);
+    actions.append(thoughtsButton, playAgainButton);
+
+    return actions;
+}
+
+function handlePlayAgain() {
+    window.location.reload();
+}
+
+function showClaudeThoughts() {
+    const boardPlayArea = document.querySelector(".board-play-area");
+
+    boardPlayArea?.remove();
+    document.querySelector(".game-board").classList.add("thoughts-mode");
+
+    elements.clueBox.className = "thoughts-view";
+    elements.clueBox.id = "claude-thoughts";
+    elements.clueBox.removeAttribute("role");
+    elements.clueBox.removeAttribute("aria-live");
+    elements.clueBox.removeAttribute("aria-label");
+    elements.clueBox.setAttribute("tabindex", "-1");
+    elements.skipLink.href = "#claude-thoughts";
+    elements.skipLink.textContent = "Skip to main";
+    elements.clueBox.replaceChildren(
+        createElement("h3", "", "Claude's thoughts"),
+        createThoughtList(),
+        createPlayAgainButton("thoughts-play-again-btn"),
+    );
+}
+
+function createThoughtList() {
+    const content = createElement("div", "thoughts-view-content");
+
+    if (thoughtHistory.length === 0) {
+        content.append(createElement("p", "", "Claude did not share any reasoning this game."));
+        return content;
     }
 
-    if (!isWord(clue)) {
-        showError("Use one English word with letters only.")
-        return false
+    for (const [index, thought] of thoughtHistory.entries()) {
+        const entry = createElement("article", "thought-entry");
+        const summary = createElement("p");
+        const details = createElement("p", "", thought.reasoning);
+        const strong = createElement("strong");
+        const summaryId = `thought-summary-${index + 1}`;
+        const detailsId = `thought-details-${index + 1}`;
+
+        entry.setAttribute("tabindex", "0");
+        entry.setAttribute("aria-labelledby", summaryId);
+        entry.setAttribute("aria-describedby", detailsId);
+        summary.id = summaryId;
+        details.id = detailsId;
+        strong.append(
+            "You said ",
+            createElement("em", "", thought.clue),
+            ", Claude guessed ",
+            createElement("em", "", thought.guess),
+            ".",
+        );
+        summary.append(strong);
+        entry.append(summary, details);
+        content.append(entry);
     }
 
-    cleanError()
-    return true
+    return content;
 }
 
-function isWord() {
-    // Will verify against an English-word source later.
-    return true
+function createPlayAgainButton(extraClass) {
+    const button = createElement("button", `play-again-btn ${extraClass}`, "Play again");
+    button.type = "button";
+    button.addEventListener("click", handlePlayAgain);
+
+    return button;
 }
 
-// Claudes response
-function sendToClaude(clue) {
-    // Will connect to a model API later.
-    return "CRANK"
+function checkClue(clue) {
+    if (!clue) {
+        showError("Enter one clue word before sending.");
+        return Promise.resolve(false);
+    }
+
+    if (!/^[a-z]+$/.test(clue)) {
+        showError("Use one English word with letters only.");
+        return Promise.resolve(false);
+    }
+
+    if (clueIncludesAnswer(clue)) {
+        showError("Your clue cannot contain the word of the day.");
+        return Promise.resolve(false);
+    }
+
+    return isEnglishWord(clue)
+        .then(valid => {
+            if (valid === null) {
+                return false;
+            }
+
+            if (!valid) {
+                showError("Use a valid English word as your clue.");
+                return false;
+            }
+
+            clearError();
+            return true;
+        });
 }
 
+function clueIncludesAnswer(clue) {
+    const normalizedAnswer = targetWord.trim().toLowerCase();
+    return normalizedAnswer !== "" && clue.includes(normalizedAnswer);
+}
 
-// Error messaging
+function isEnglishWord(clue) {
+    return db.functions.invoke("validate-clue", {
+        body: { clue },
+    })
+        .then(result => {
+            if (result.error) {
+                console.log(result.error.message);
+                throw new Error("Clue validation failed.");
+            }
+
+            return Boolean(result.data && result.data.valid);
+        })
+        .catch(error => {
+            console.log(error.message);
+            showError("Could not validate that clue right now. Please try again.");
+            return null;
+        });
+}
+
+function getAiGuess(clues, previousGuesses) {
+    return db.functions.invoke("get-ai-guess", {
+        body: { clues, previousGuesses },
+    })
+        .then(result => {
+            if (result.error) {
+                return {
+                    guess: "",
+                    reasoning: "",
+                    error: "Claude could not respond right now. Try another clue.",
+                };
+            }
+
+            const guess = normalizeAiGuess(result.data && result.data.guess);
+            const reasoning = normalizeClaudeReasoning(result.data && result.data.reasoning);
+
+            if (!guess || previousGuesses.includes(guess)) {
+                console.log(result.data);
+                return {
+                    guess: "",
+                    reasoning,
+                    error: "Claude did not return a valid guess. Please try again.",
+                };
+            }
+
+            if (reasoning) {
+                console.log(reasoning);
+            }
+
+            return { guess, reasoning };
+        })
+        .catch(error => {
+            console.log(error.message);
+            return {
+                guess: "",
+                reasoning: "",
+                error: "Claude could not respond right now. Try again.",
+            };
+        });
+}
+
+function normalizeAiGuess(guess) {
+    const normalizedGuess = String(guess || "").trim().toLowerCase();
+    return /^[a-z]{5}$/.test(normalizedGuess) ? normalizedGuess : "";
+}
+
+function normalizeClaudeReasoning(reasoning) {
+    const cleanedReasoning = String(reasoning || "").trim();
+    return cleanedReasoning.charAt(0).toUpperCase() + cleanedReasoning.slice(1);
+}
+
 function showError(message) {
-    errorMessage.textContent = message
-
-    if (clueInput) {
-        clueInput.setAttribute("aria-invalid", "true")
-    }
+    elements.errorMessage.textContent = message;
+    elements.clueInput.setAttribute("aria-invalid", "true");
 }
 
-function cleanError() {
-    errorMessage.textContent = ""
+function clearError() {
+    elements.errorMessage.textContent = "";
+    elements.clueInput.setAttribute("aria-invalid", "false");
+}
 
-    if (clueInput) {
-        clueInput.setAttribute("aria-invalid", "false")
+function createElement(tagName, className = "", text = "") {
+    const element = document.createElement(tagName);
+
+    if (className) {
+        element.className = className;
     }
+
+    if (text) {
+        element.textContent = text;
+    }
+
+    return element;
 }

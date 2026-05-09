@@ -219,36 +219,48 @@ ${rejectedGuessText}
     });
 }
 
-function getValidAiGuess(apiKey, clueList, latestClue, previousGuesses, blockedClues) {
-    const rejectedGuesses = [];
-    const blockedGuesses = previousGuesses.concat(blockedClues);
-
-    function tryNextGuess(attempt) {
-        if (attempt > MAX_AI_GUESS_ATTEMPTS) {
-            return Promise.resolve({
-                guess: "",
-                reasoning: "",
-            });
-        }
-
-        return requestOpenAiGuess(apiKey, clueList, latestClue, rejectedGuesses, previousGuesses, blockedClues)
-            .then(aiResponse => {
-                return isValidWord(aiResponse.guess)
-                    .then(valid => {
-                        if (valid && !blockedGuesses.includes(aiResponse.guess)) {
-                            return aiResponse;
-                        }
-
-                        const rejectedGuess = aiResponse.guess || `empty-${attempt}`;
-                        console.log(`AI returned invalid guess: ${rejectedGuess}`);
-                        rejectedGuesses.push(rejectedGuess);
-
-                        return tryNextGuess(attempt + 1);
-                    });
-            });
+function tryNextGuess(context, attempt) {
+    if (attempt > MAX_AI_GUESS_ATTEMPTS) {
+        return Promise.resolve({
+            guess: "",
+            reasoning: "",
+        });
     }
 
-    return tryNextGuess(1);
+    return requestOpenAiGuess(
+        context.apiKey,
+        context.clueList,
+        context.latestClue,
+        context.rejectedGuesses,
+        context.previousGuesses,
+        context.blockedClues,
+    )
+        .then(aiResponse => {
+            return isValidWord(aiResponse.guess)
+                .then(valid => {
+                    if (valid && !context.blockedGuesses.includes(aiResponse.guess)) {
+                        return aiResponse;
+                    }
+
+                    const rejectedGuess = aiResponse.guess || `empty-${attempt}`;
+                    console.log(`AI returned invalid guess: ${rejectedGuess}`);
+                    context.rejectedGuesses.push(rejectedGuess);
+
+                    return tryNextGuess(context, attempt + 1);
+                });
+        });
+}
+
+function getValidAiGuess(apiKey, clueList, latestClue, previousGuesses, blockedClues) {
+    return tryNextGuess({
+        apiKey,
+        clueList,
+        latestClue,
+        previousGuesses,
+        blockedClues,
+        rejectedGuesses: [],
+        blockedGuesses: previousGuesses.concat(blockedClues),
+    }, 1);
 }
 
 function normalizeClues(body) {
