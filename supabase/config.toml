@@ -1,0 +1,5 @@
+[functions.validate-clue]
+entrypoint = './functions/validate-clue/index.js'
+
+[functions.get-ai-guess]
+entrypoint = './functions/get-ai-guess/index.js'
